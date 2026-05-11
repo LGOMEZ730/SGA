@@ -1,0 +1,14 @@
+<?php
+session_start();
+if (!isset($_SESSION['usuario'])) header("Location: login.php");
+$u=$_SESSION['usuario'];
+$r= $_GET['ruta'] ?? '';
+$n=$_GET['nombre'] ?? '';
+$base="almacen_personal/$u";
+$dir="$base/$r";
+$dir=realpath($dir) ?: $dir;
+if(strpos($dir, realpath($base))!==0) die('Ruta inválida');
+$nc=basename($n);
+mkdir("$dir/$nc",0777,true);
+header("Location: almacen_personal.php?ruta=".urlencode($r));
+exit;

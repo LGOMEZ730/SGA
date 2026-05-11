@@ -1,0 +1,89 @@
+<?php
+session_start();
+include 'conexion.php';
+
+if (!isset($_SESSION['usuario'])) {
+    header("Location: index.php");
+    exit();
+}
+
+$carpeta_id = $_GET['id'] ?? null;
+
+if (!$carpeta_id) {
+    echo "Carpeta no especificada.";
+    exit();
+}
+
+// Obtener datos de la carpeta
+$stmt = $conn->prepare("SELECT nombre FROM carpetas WHERE id = ?");
+$stmt->bind_param("i", $carpeta_id);
+$stmt->execute();
+$result = $stmt->get_result();
+$carpeta = $result->fetch_assoc();
+
+if (!$carpeta) {
+    echo "Carpeta no encontrada.";
+    exit();
+}
+
+// Obtener archivos de la carpeta
+$stmt_archivos = $conn->prepare("SELECT * FROM archivos_carpeta WHERE carpeta_id = ?");
+$stmt_archivos->bind_param("i", $carpeta_id);
+$stmt_archivos->execute();
+$archivos = $stmt_archivos->get_result();
+?>
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Archivos en Carpeta</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f4f4f4; }
+        .contenedor { background: white; padding: 25px; border-radius: 8px; max-width: 800px; margin: auto; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 10px; text-align: left; }
+        th { background: #eaeaea; }
+        a.btn-descargar { color: white; background: #1a73e8; padding: 6px 10px; text-decoration: none; border-radius: 5px; }
+        a.btn-descargar:hover { background: #155ac1; }
+    </style>
+</head>
+<body>
+<div class="contenedor">
+    <h2>📁 Archivos en carpeta: <?= htmlspecialchars($carpeta['nombre']) ?></h2>
+
+    <?php if ($archivos->num_rows > 0): ?>
+        <table>
+            <thead>
+                <tr>
+                    <th>Nombre</th>
+                    <th>Tamaño</th>
+                    <th>Tipo</th>
+                    <th>Subido por</th>
+                    <th>Fecha</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php while ($archivo = $archivos->fetch_assoc()): ?>
+                    <tr>
+                        <td><?= htmlspecialchars($archivo['nombre_original']) ?></td>
+                        <td><?= round($archivo['tamaño'] / 1024, 2) ?> KB</td>
+                        <td><?= $archivo['tipo'] ?></td>
+                        <td><?= $archivo['subido_por'] ?></td>
+                        <td><?= $archivo['fecha_subida'] ?></td>
+                        <td>
+                            <a class="btn-descargar" href="archivos_carpeta/<?= urlencode($archivo['nombre_servidor']) ?>" download>⬇️ Descargar</a>
+                        </td>
+                    </tr>
+                <?php endwhile; ?>
+            </tbody>
+        </table>
+    <?php else: ?>
+        <p>No hay archivos en esta carpeta.</p>
+    <?php endif; ?>
+
+    <p><a href="ver_carpetas.php">← Volver a carpetas</a></p>
+</div>
+</body>
+</html>

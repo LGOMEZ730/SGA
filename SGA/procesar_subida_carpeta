@@ -1,0 +1,39 @@
+<?php
+session_start();
+include 'conexion.php';
+
+if (!isset($_SESSION['usuario'])) {
+    header("Location: index.php");
+    exit();
+}
+
+$usuario = $_SESSION['usuario'];
+$carpeta_id = $_POST['carpeta_id'] ?? null;
+
+if ($carpeta_id && isset($_FILES['archivo']) && $_FILES['archivo']['error'] === 0) {
+    $nombre_original = $_FILES['archivo']['name'];
+    $tmp = $_FILES['archivo']['tmp_name'];
+    $tipo = $_FILES['archivo']['type'];
+    $tamaño = $_FILES['archivo']['size'];
+
+    $ext = pathinfo($nombre_original, PATHINFO_EXTENSION);
+    $nombre_servidor = uniqid("archivo_") . "." . $ext;
+    $ruta_destino = "archivos_carpeta/" . $nombre_servidor;
+
+    if (!is_dir("archivos_carpeta")) {
+        mkdir("archivos_carpeta", 0777, true);
+    }
+
+    if (move_uploaded_file($tmp, $ruta_destino)) {
+        $stmt = $conn->prepare("INSERT INTO archivos_carpeta (carpeta_id, nombre_original, nombre_servidor, tipo, tamaño, subido_por) VALUES (?, ?, ?, ?, ?, ?)");
+        $stmt->bind_param("isssis", $carpeta_id, $nombre_original, $nombre_servidor, $tipo, $tamaño, $usuario);
+        $stmt->execute();
+        header("Location: ver_carpetas.php?exito=1");
+        exit();
+    } else {
+        echo "Error al mover el archivo.";
+    }
+} else {
+    echo "Error al subir archivo.";
+}
+?>
